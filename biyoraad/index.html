@@ -8,8 +8,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="assets/css/style.css" rel="stylesheet">
 </head>
-<body data-page="home" data-layout="public">
+<body data-page="home" data-layout="public" data-user-role="{{ user_role }}" data-user-name="{{ user_name }}" data-user-email="{{ user_email }}">
 <div id="nav"></div>
+{% include 'messages.html' %}
 
 <section class="hero"><div class="container-xl"><div class="row align-items-center g-5">
  <div class="col-lg-7"><h1><span data-i18n="hero_title">Find safe water, fast.</span></h1><p class="lead my-4"><span data-i18n="hero_sub">See which wells, boreholes and water points near you have water right now, and tell us when one runs dry.</span></p>
@@ -18,10 +19,10 @@
   <div id="liveList"></div></div></div></div></div>
  <svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none"><path fill="#f3f8fb" d="M0,40 C240,80 480,0 720,30 C960,60 1200,70 1440,25 L1440,70 L0,70Z"/></svg></section>
 <div class="container-xl stat-strip"><div class="row g-3">
- <div class="col-6 col-lg-3"><div class="box"><b id="cSources">0</b><span><span data-i18n="stat_sources">Water sources</span></span></div></div>
- <div class="col-6 col-lg-3"><div class="box"><b id="cRegions">0</b><span><span data-i18n="stat_regions">Regions covered</span></span></div></div>
- <div class="col-6 col-lg-3"><div class="box"><b id="cResolved">0</b><span><span data-i18n="stat_resolved">Reports resolved</span></span></div></div>
- <div class="col-6 col-lg-3"><div class="box"><b id="cUsers">0</b><span><span data-i18n="stat_users">Community members</span></span></div></div></div></div>
+ <div class="col-6 col-lg-3"><div class="box"><b id="cSources">—</b><span data-i18n="stat_sources">Water sources</span></div></div>
+ <div class="col-6 col-lg-3"><div class="box"><b id="cRegions">—</b><span data-i18n="stat_regions">Regions covered</span></div></div>
+ <div class="col-6 col-lg-3"><div class="box"><b id="cAvailable">—</b><span data-i18n="available_sources">Available sources</span></div></div>
+ <div class="col-6 col-lg-3"><div class="box"><b id="cTypes">—</b><span data-i18n="stat_types">Source types</span></div></div></div></div>
 <section class="section"><div class="container-xl"><h2 class="section-title text-center"><span data-i18n="feat_title">Everything you need to find water</span></h2><div class="row g-4 mt-2">
  <div class="col-md-4"><div class="br-card p-4 h-100"><div class="icon-box"><i class="bi bi-geo-alt-fill"></i></div><h5><span data-i18n="feat1_t">Live water map</span></h5><p class="text-muted mb-0"><span data-i18n="feat1_d">Pins show every source and whether it is available, low or dry.</span></p></div></div>
  <div class="col-md-4"><div class="br-card p-4 h-100"><div class="icon-box"><i class="bi bi-shield-check"></i></div><h5><span data-i18n="feat2_t">Quality information</span></h5><p class="text-muted mb-0"><span data-i18n="feat2_d">Check water quality, price and opening hours before you travel.</span></p></div></div>

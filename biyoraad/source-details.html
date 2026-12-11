@@ -9,13 +9,15 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link href="assets/css/style.css" rel="stylesheet">
 </head>
-<body data-page="details" data-layout="public">
+<body data-page="details" data-layout="public" data-user-role="{{ user_role }}" data-user-name="{{ user_name }}" data-user-email="{{ user_email }}">
 <div id="nav"></div>
+{% include 'messages.html' %}
+<div id="dError" class="container-xl pt-3 alert alert-danger d-none" role="alert"></div>
 <div class="container-xl py-4"><a href="sources.html" class="small"><i class="bi bi-arrow-left"></i> <span data-i18n="nav_sources">Water Sources</span></a>
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 my-3"><div><h2 class="fw-bold mb-1" id="dName"></h2><p class="text-muted mb-0" id="dLoc"></p></div><div class="d-flex gap-2 align-items-center"><span id="dBadge"></span><a id="dReport" class="btn btn-teal"><i class="bi bi-megaphone"></i> <span data-i18n="report_here">Report a problem here</span></a></div></div>
 <div class="row g-4"><div class="col-lg-7"><div class="br-card p-4 mb-4"><h5><span data-i18n="detail_about">About this source</span></h5><p class="text-muted" id="dDesc"></p><div class="row g-3" id="dInfo"></div></div>
-<div class="br-card p-4"><h5><span data-i18n="history">Water level history</span></h5><div class="chart-box"><canvas id="chHist"></canvas></div></div></div>
-<div class="col-lg-5"><div class="br-card p-3 mb-4"><div id="miniMap" class="mini-map"></div></div><div class="br-card p-3"><h6><span data-i18n="reported">Reports for this source</span></h6><ul class="list-group list-group-flush" id="dReps"></ul></div></div></div>
+<div class="br-card p-4"><h5><span data-i18n="history">Water level history</span></h5><p class="text-muted mb-0" data-i18n="history_unavailable">Water level history is not available yet.</p></div></div>
+<div class="col-lg-5"><div class="br-card p-3"><div id="miniMap" class="mini-map"></div></div></div></div>
 <h4 class="fw-bold mt-5 mb-3"><span data-i18n="other_src">Other sources you may need</span></h4><div class="row g-4" id="dRel"></div></div>
 <div id="foot"></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

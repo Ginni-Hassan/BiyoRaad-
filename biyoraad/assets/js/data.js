@@ -4,7 +4,6 @@ const DATA_VERSION='somaliland-1';
 const SL_REGIONS=['Maroodi Jeex','Sahil','Togdheer','Awdal','Sanaag','Sool'];
 const SL_CENTER=[9.56,44.065];           /* Hargeisa */
 const SL_ZOOM=8;                          /* shows Hargeisa, Borama, Berbera and Burao */
-const SL_STATS={users:642,resolvedBase:86};
 const RAW_SOURCES = [
  ['26 June Community Borehole','Maroodi Jeex','Hargeisa',9.5650,44.0770,'Borehole','available',82,94,'$0.04 / 20L','24 hours','Deep borehole serving households in the 26 June district of Hargeisa.'],
  ['Berbera Port Road Water Kiosk','Sahil','Berbera',10.4396,45.0143,'Water Kiosk','available',88,96,'$0.06 / 20L','6 AM - 10 PM','Borehole-fed kiosk with regular quality testing for the town centre.'],

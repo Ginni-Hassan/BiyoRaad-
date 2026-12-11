@@ -1,143 +1,851 @@
 /* Page logic. Each key matches <body data-page="...">. */
 const C={blue:'#0a5c99',teal:'#0fb5ae',aqua:'#7fd8d4',amber:'#f2a93b',red:'#d9534f',grey:'#9fb3c8'};
-const STC={available:C.teal,low:C.amber,dry:C.red};
 const mk=(id,cfg)=>{const e=document.getElementById(id);if(e&&window.Chart){Chart.defaults.font.family="'Plus Jakarta Sans',sans-serif";return new Chart(e,cfg)}};
 const qs=k=>new URLSearchParams(location.search).get(k);
 const osm=(id,c,z)=>{const m=L.map(id).setView(c,z);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:18}).addTo(m);return m};
 const pin=s=>L.divIcon({className:'',html:`<span class="pin ${s}"><i class="bi bi-droplet-fill"></i></span>`,iconSize:[34,34],iconAnchor:[17,34],popupAnchor:[0,-30]});
-const barCls=s=>({available:'bg-teal',low:'bg-warning',dry:'bg-danger'}[s]);
 const srcName=id=>(getSources().find(s=>s.id==id)||{name:'-'}).name;
-const empty=()=>`<div class="text-center text-muted py-5 w-100"><i class="bi bi-droplet display-4"></i><p class="mt-2 mb-0">${t('none')}</p></div>`;
-const card=s=>`<div class="col-md-6 col-xl-4"><div class="card br-card h-100"><div class="card-body">
- <div class="d-flex justify-content-between align-items-center mb-2"><span class="type-pill"><i class="bi ${TYPE_ICON[s.type]||'bi-droplet'}"></i> ${s.type}</span>${badge(s.status)}</div>
- <h5>${s.name}</h5><p class="text-muted small mb-3"><i class="bi bi-geo-alt"></i> ${s.city}, ${s.region}</p>
- <div class="progress mb-1" style="height:8px"><div class="progress-bar ${barCls(s.status)}" style="width:${s.capacity}%"></div></div>
- <small class="text-muted">${t('level')} ${s.capacity}% &middot; ${t('quality')} ${s.quality}%</small></div>
- <div class="card-footer bg-transparent border-0 pb-3"><a class="btn btn-outline-teal btn-sm w-100" href="source-details.html?id=${s.id}">${t('details')}</a></div></div></div>`;
+const empty=(message=t('none'))=>`<div class="text-center text-muted py-5 w-100"><i class="bi bi-droplet display-4"></i><p class="mt-2 mb-0">${escapeHtml(message)}</p></div>`;
+const reportTypeLabel=type=>t(type==='water_shortage'?'report_type_shortage':type==='broken_water_point'?'report_type_broken':'report_type_other');
+const reportLocation=report=>[report.town_name,report.district_name,report.region_name].filter(Boolean).map(escapeHtml).join(', ');
+const updateChart=(id,config)=>{
+  if(!window.Chart)return;
+  const chart=Chart.getChart(id);
+  if(chart){
+    chart.data=config.data;
+    chart.update();
+  }else{
+    mk(id,config);
+  }
+};
+const updateDashboardCharts=(summary,ids,typeChart)=>{
+  const sourceTypes=summary.source_types;
+  const typeNames={well:'source_well',borehole:'source_borehole',spring:'source_spring'};
+  updateChart(ids.types,{
+    type:typeChart,
+    data:{
+      labels:sourceTypes.map(item=>t(typeNames[item.type]||'type')),
+      datasets:[{
+        data:sourceTypes.map(item=>item.count),
+        backgroundColor:[C.blue,C.teal,C.aqua],
+        borderRadius:6,
+        borderWidth:0,
+      }],
+    },
+    options:typeChart==='bar'
+      ?{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}
+      :{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom'}}},
+  });
+  const availabilityColors={
+    available:C.teal,
+    low:C.amber,
+    empty:C.red,
+    under_maintenance:C.grey,
+  };
+  updateChart(ids.availability,{
+    type:'doughnut',
+    data:{
+      labels:summary.source_availability.map(item=>t(`s_${item.status}`)),
+      datasets:[{
+        data:summary.source_availability.map(item=>item.count),
+        backgroundColor:summary.source_availability.map(item=>availabilityColors[item.status]),
+        borderWidth:0,
+      }],
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom'}}},
+  });
+  const reportColors={
+    pending:C.amber,
+    under_review:C.blue,
+    resolved:C.teal,
+    rejected:C.red,
+  };
+  updateChart(ids.reports,{
+    type:'doughnut',
+    data:{
+      labels:summary.report_status.map(item=>t(`r_${item.status}`)),
+      datasets:[{
+        data:summary.report_status.map(item=>item.count),
+        backgroundColor:summary.report_status.map(item=>reportColors[item.status]),
+        borderWidth:0,
+      }],
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom'}}},
+  });
+};
+const apiSourceCard=s=>`<div class="col-md-6 col-xl-4"><div class="card br-card h-100"><div class="card-body">
+ <div class="d-flex justify-content-between align-items-center mb-2"><span class="type-pill"><i class="bi ${TYPE_ICON[s.source_type_display]||'bi-droplet'}"></i> ${escapeHtml(s.source_type_display)}</span>${badge(s.availability_status)}</div>
+ <h5>${escapeHtml(s.name)}</h5><p class="text-muted small mb-2"><i class="bi bi-geo-alt"></i> ${escapeHtml(s.town_name)}, ${escapeHtml(s.district_name)}, ${escapeHtml(s.region_name)}</p>
+ <p class="text-muted small mb-0">${escapeHtml(s.description||t('no_description'))}</p></div>
+ <div class="card-footer bg-transparent border-0 pb-3"><a class="btn btn-outline-teal btn-sm w-100" href="source-details.html?id=${encodeURIComponent(s.id)}">${t('details')}</a></div></div></div>`;
 const repRow=(r,admin)=>`<tr><td>${fmtDate(r.date)}</td><td>${srcName(r.sourceId)}</td><td>${r.type}</td><td><span class="sev sev-${r.severity}">${t('sev_'+r.severity)}</span></td><td>${rbadge(r.status)}</td></tr>`;
 const FORMS={};
 
+const apiErrorMessage=data=>{
+  if(data&&typeof data.detail==='string')return data.detail;
+  const errors=[];
+  Object.keys(data||{}).forEach(key=>{
+    const values=Array.isArray(data[key])?data[key]:[data[key]];
+    values.forEach(value=>errors.push(`${key}: ${value}`));
+  });
+  return errors.join(' ')||t('api_error');
+};
+const waterApi=async(url,options={})=>{
+  const headers={Accept:'application/json',...(options.headers||{})};
+  const method=(options.method||'GET').toUpperCase();
+  if(method!=='GET'){
+    headers['X-CSRFToken']=csrfToken();
+    if(options.body)headers['Content-Type']='application/json';
+  }
+  const response=await fetch(url,{credentials:'same-origin',...options,headers});
+  if(response.status===204)return null;
+  let data;
+  try{data=await response.json()}catch(error){
+    const apiError=new Error(t('api_error'));
+    apiError.status=response.status;
+    throw apiError;
+  }
+  if(!response.ok){
+    const apiError=new Error(apiErrorMessage(data));
+    apiError.status=response.status;
+    throw apiError;
+  }
+  return data;
+};
+const showNotice=(element,message,className='text-muted')=>{
+  element.replaceChildren();
+  const notice=document.createElement('p');
+  notice.className=className;
+  notice.textContent=message;
+  element.appendChild(notice);
+};
+
 const PAGES={
-home(){
-  const S=getSources();
-  const c=(id,v)=>{const e=$('#'+id);if(!e)return;let n=0;const step=Math.max(1,Math.ceil(v/40));const i=setInterval(()=>{n=Math.min(v,n+step);e.textContent=n.toLocaleString();if(n>=v)clearInterval(i)},25)};
-  c('cSources',S.length);c('cRegions',new Set(S.map(s=>s.region)).size);c('cResolved',getReports().filter(r=>r.status==='resolved').length+SL_STATS.resolvedBase);c('cUsers',SL_STATS.users);
-  const live=['Hargeisa','Berbera','Burao','Las Anod'].map(c=>S.find(s=>s.city===c)).filter(Boolean);
-  $('#liveList').innerHTML=live.map(s=>`<div class="row-s"><span>${s.city}</span><b>${s.capacity}%</b></div><div class="progress"><div class="progress-bar ${barCls(s.status)}" style="width:${Math.max(3,s.capacity)}%"></div></div>`).join('');
-  $('#featured').innerHTML=S.filter(s=>s.status==='available').slice(0,3).map(card).join('');
+async home(){
+  try{
+    const sources=await waterApi('/api/water-sources/');
+    const regions=new Set(sources.map(source=>source.region));
+    $('#cSources').textContent=sources.length.toLocaleString();
+    $('#cRegions').textContent=regions.size.toLocaleString();
+    $('#cAvailable').textContent=sources.filter(source=>source.availability_status==='available').length.toLocaleString();
+    $('#cTypes').textContent=new Set(sources.map(source=>source.source_type)).size.toLocaleString();
+    const live=sources.slice(0,4);
+    $('#liveList').innerHTML=live.map(source=>`<div class="row-s"><span>${escapeHtml(source.town_name)}</span>${badge(source.availability_status)}</div>`).join('')||empty(t('api_empty'));
+    const available=sources.filter(source=>source.availability_status==='available').slice(0,3);
+    $('#featured').innerHTML=available.length?available.map(apiSourceCard).join(''):empty(sources.length?t('no_available_sources'):t('api_empty'));
+  }catch(error){
+    showNotice($('#featured'),t('api_load_error'),'text-danger text-center py-4 w-100');
+    showNotice($('#liveList'),t('api_load_error'),'text-danger text-center');
+  }
 },
 register(){
-  FORMS.regForm=f=>{store.set('br_user',{name:$('#rName').value,email:$('#rEmail').value,phone:$('#rPhone').value,region:$('#rRegion').value});toast(t('msg_registered'));setTimeout(()=>location.href='login.html',1200)};
   $('#rPass2').addEventListener('input',e=>e.target.setCustomValidity(e.target.value===$('#rPass').value?'':'x'));
   $('#rPass').addEventListener('input',()=>$('#rPass2').dispatchEvent(new Event('input')));
 },
 login(){
-  const go=r=>{localStorage.setItem('br_role',r);if(!store.get('br_user'))store.set('br_user',{name:r==='admin'?'Admin Farah':'Amina Hassan',email:r==='admin'?'admin@biyoraad.org':'amina@example.org',phone:'+252 63 555 0123',region:'Maroodi Jeex'});location.href=r==='admin'?'admin.html':'dashboard.html'};
-  FORMS.loginForm=f=>go(/admin/i.test($('#lEmail').value)?'admin':'user');
-  $('#demoUser').onclick=()=>go('user');$('#demoAdmin').onclick=()=>go('admin');
   $('#togglePw').onclick=()=>{const p=$('#lPass');p.type=p.type==='password'?'text':'password'};
 },
-dashboard(){
-  const S=getSources(),R=getReports().filter(r=>r.user==='me');
-  $('#kSources').textContent=S.filter(s=>s.status==='available').length;$('#kReports').textContent=R.length;
-  $('#kResolved').textContent=R.filter(r=>r.status==='resolved').length;$('#kAlerts').textContent=S.filter(s=>s.status!=='available').length;
-  const tc=[C.blue,C.teal,C.amber];
-  mk('chTrend',{type:'line',data:{labels:MONTHS,datasets:S.slice(0,3).map((x,i)=>({label:x.city,data:x.history,borderColor:tc[i],backgroundColor:i?'transparent':'rgba(10,92,153,.1)',fill:i===0,tension:.4}))},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,max:100}}}});
-  const n=k=>S.filter(s=>s.status===k).length;
-  mk('chStatus',{type:'doughnut',data:{labels:[t('s_available'),t('s_low'),t('s_dry')],datasets:[{data:[n('available'),n('low'),n('dry')],backgroundColor:[C.teal,C.amber,C.red],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom'}}}});
-  $('#recent').innerHTML=R.slice(0,4).map(r=>repRow(r)).join('');
-  $('#alerts').innerHTML=S.filter(s=>s.status!=='available').map(s=>`<a class="alert-item" href="source-details.html?id=${s.id}"><div><b>${s.name}</b><small class="d-block text-muted">${s.city}</small></div>${badge(s.status)}</a>`).join('');
+async dashboard(){
+  if(ROLE==='administrator'){
+    location.href='admin.html';
+    return;
+  }
+  const member=ROLE!=='water_officer';
+  $('#dashboardTitle').textContent=member
+    ?`${t('member_dashboard')}, ${USER_NAME.split(' ')[0]||''}`
+    :t('officer_dashboard');
+  $('#dashboardSubtitle').textContent=t(member?'member_dashboard_sub':'officer_dashboard_sub');
+  $('#newReportLink').classList.toggle('d-none',!member);
+  $('#dReportsLabel').textContent=t(member?'k_myrep':'a_reports');
+  $('#dPendingLabel').textContent=t(member?'my_pending_reports':'a_pending');
+  $('#dResolvedLabel').textContent=t(member?'my_resolved_reports':'a_resolved');
+  $('#recentReportsTitle').textContent=t(member?'recent_rep':'a_recent');
+  $('#recentReportsLink').href=member?'my-reports.html':'manage-reports.html';
+  $('#recentReportsLink').textContent=t('view_all_reports');
+  const notice=$('#dashboardNotice');
+  let loading=false;
+  const load=async()=>{
+    if(loading)return;
+    loading=true;
+    try{
+      const summary=await waterApi('/api/dashboard/');
+      $('#dSources').textContent=summary.total_sources.toLocaleString();
+      $('#dAvailable').textContent=summary.available_sources.toLocaleString();
+      $('#dReports').textContent=summary.total_reports.toLocaleString();
+      $('#dPending').textContent=summary.pending_reports.toLocaleString();
+      $('#dResolved').textContent=summary.resolved_reports.toLocaleString();
+      $('#dRegions').textContent=summary.regions_covered.toLocaleString();
+      $('#dAlerts').textContent=summary.sources_needing_attention_total.toLocaleString();
+      updateDashboardCharts(summary,{
+        types:'chTrend',
+        availability:'chStatus',
+        reports:'chReportStatus',
+      },'bar');
+      $('#recent').innerHTML=summary.recent_reports.length
+        ?summary.recent_reports.map(report=>`<tr>
+          <td>${fmtDate(report.date_submitted)}</td>
+          <td>${escapeHtml(report.title)}</td>
+          <td>${escapeHtml(reportTypeLabel(report.report_type))}</td>
+          <td>${reportLocation(report)}</td>
+          <td>${rbadge(report.status)}</td>
+        </tr>`).join('')
+        :`<tr><td colspan="5" class="text-center text-muted py-4">${escapeHtml(t('no_reports'))}</td></tr>`;
+      const attention=summary.sources_needing_attention;
+      $('#alerts').innerHTML=attention.length
+        ?attention.map(source=>`<a class="alert-item" href="${member?`source-details.html?id=${encodeURIComponent(source.id)}`:'manage-sources.html'}"><div><b>${escapeHtml(source.name)}</b><small class="d-block text-muted">${escapeHtml(source['town__name'])}</small></div>${badge(source.availability_status)}</a>`).join('')
+        :`<p class="text-muted">${escapeHtml(t('no_alerts'))}</p>`;
+      notice.className='alert d-none';
+    }catch(error){
+      showNotice(notice,t('dashboard_load_error'),'text-danger');
+      notice.classList.remove('d-none');
+    }finally{
+      loading=false;
+    }
+  };
+  await load();
+  setInterval(()=>{if(!document.hidden)load()},60000);
 },
 sources(){
-  const S=getSources(),reg=[...new Set(S.map(s=>s.region))].sort(),typ=[...new Set(S.map(s=>s.type))].sort();
-  $('#fRegion').innerHTML+=reg.map(r=>`<option>${r}</option>`).join('');$('#fType').innerHTML+=typ.map(r=>`<option>${r}</option>`).join('');
-  const draw=()=>{const q=$('#fSearch').value.toLowerCase(),r=$('#fRegion').value,ty=$('#fType').value,st=$('#fStatus').value;
-    const l=S.filter(s=>(!q||(s.name+s.city).toLowerCase().includes(q))&&(!r||s.region===r)&&(!ty||s.type===ty)&&(!st||s.status===st));
-    $('#grid').innerHTML=l.length?l.map(card).join(''):empty();$('#count').textContent=l.length};
-  $$('#fSearch,#fRegion,#fType,#fStatus').forEach(e=>e.addEventListener('input',draw));
-  $('#fReset').onclick=()=>{$$('#fSearch,#fRegion,#fType,#fStatus').forEach(e=>e.value='');draw()};draw();
+  const draw=async()=>{
+    const params=new URLSearchParams();
+    if($('#fSearch').value.trim())params.set('search',$('#fSearch').value.trim());
+    if($('#fRegion').value)params.set('region',$('#fRegion').value);
+    if($('#fType').value)params.set('source_type',$('#fType').value);
+    if($('#fStatus').value)params.set('availability_status',$('#fStatus').value);
+    try{
+      const sources=await waterApi(`/api/water-sources/?${params.toString()}`);
+      $('#count').textContent=sources.length;
+      $('#grid').innerHTML=sources.length?sources.map(apiSourceCard).join(''):empty(params.toString()?t('none'):t('api_empty'));
+    }catch(error){
+      $('#count').textContent='0';
+      showNotice($('#grid'),t('api_load_error'),'text-danger text-center py-5 w-100');
+    }
+  };
+  waterApi('/api/locations/').then(regions=>{
+    $('#fRegion').innerHTML=`<option value="">${escapeHtml(t('all_regions'))}</option>`+regions.map(region=>`<option value="${region.id}">${escapeHtml(region.name)}</option>`).join('');
+  }).catch(()=>showNotice($('#grid'),t('api_load_error'),'text-danger text-center py-5 w-100'));
+  let searchTimer;
+  $('#fSearch').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(draw,250)});
+  $$('#fRegion,#fType,#fStatus').forEach(element=>element.addEventListener('change',draw));
+  $('#fReset').onclick=()=>{$$('#fSearch,#fRegion,#fType,#fStatus').forEach(element=>element.value='');draw()};
+  draw();
 },
-map(){
-  const S=getSources(),m=osm('map',SL_CENTER,SL_ZOOM),layer=L.layerGroup().addTo(m);let f='all';const mk_={};
-  const draw=()=>{layer.clearLayers();const l=S.filter(s=>f==='all'||s.status===f);
-    l.forEach(s=>{mk_[s.id]=L.marker([s.lat,s.lng],{icon:pin(s.status)}).addTo(layer).bindPopup(`<b>${s.name}</b><br>${s.city} &middot; ${t('s_'+s.status)}<br>${t('level')} ${s.capacity}%<br><a href="source-details.html?id=${s.id}">${t('details')}</a>`)});
-    $('#mapList').innerHTML=l.map(s=>`<button class="map-item" data-id="${s.id}"><span class="dot ${s.status}"></span><span><b>${s.name}</b><small class="d-block text-muted">${s.city}</small></span></button>`).join('')||empty();
-    $$('.map-item').forEach(b=>b.onclick=()=>{const s=S.find(x=>x.id==b.dataset.id);m.flyTo([s.lat,s.lng],11);mk_[s.id].openPopup()})};
-  $$('[data-f]').forEach(b=>b.onclick=()=>{f=b.dataset.f;$$('[data-f]').forEach(x=>x.classList.toggle('active',x===b));draw()});draw();
-  $('#locate').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{const c=[p.coords.latitude,p.coords.longitude];m.flyTo(c,11);L.circleMarker(c,{color:C.blue,radius:9}).addTo(m).bindPopup(t('you_here')).openPopup()},()=>toast(t('msg_noloc'),'warning')):toast(t('msg_noloc'),'warning');
+async map(){
+  const m=osm('map',SL_CENTER,SL_ZOOM),layer=L.layerGroup().addTo(m),markers=new Map();
+  const regionSelect=$('#mapRegion');
+  let availabilityFilter='all',regionFilter=null,sources=[];
+  const draw=()=>{
+    layer.clearLayers();markers.clear();
+    const visible=sources.filter(source=>
+      (availabilityFilter==='all'||source.availability_status===availabilityFilter)&&
+      (regionFilter===null||source.region===regionFilter),
+    );
+    visible.forEach(source=>{
+      const coordinates=[Number(source.latitude),Number(source.longitude)];
+      const popup=document.createElement('div');
+      popup.innerHTML=`<b>${escapeHtml(source.name)}</b>
+        <div>${escapeHtml(source.source_type_display)}</div>
+        <div>${escapeHtml(source.town_name)}, ${escapeHtml(source.district_name)}, ${escapeHtml(source.region_name)}</div>
+        <div><span class="dot ${source.availability_status} d-inline-block me-1"></span>${escapeHtml(t(`s_${source.availability_status}`))}</div>
+        <small>${escapeHtml(source.description||t('no_description'))}</small><br>
+        <small>${coordinates[0].toFixed(5)}, ${coordinates[1].toFixed(5)}</small><br>
+        <a href="source-details.html?id=${encodeURIComponent(source.id)}">${escapeHtml(t('details'))}</a>`;
+      markers.set(source.id,L.marker(coordinates,{icon:pin(source.availability_status)}).addTo(layer).bindPopup(popup));
+    });
+    $('#mapList').innerHTML=visible.map(source=>`<button class="map-item" data-id="${source.id}"><span class="d-flex align-items-center gap-2"><span class="dot ${source.availability_status}"></span><span><b>${escapeHtml(source.name)}</b><small class="d-block text-muted">${escapeHtml(source.town_name)}, ${escapeHtml(source.district_name)}</small></span></span>${badge(source.availability_status)}</button>`).join('')||empty(sources.length?t('none'):t('api_empty'));
+    $$('.map-item').forEach(button=>button.onclick=()=>{
+      const source=visible.find(item=>item.id===Number(button.dataset.id));
+      if(!source)return;
+      m.flyTo([Number(source.latitude),Number(source.longitude)],11);
+      markers.get(source.id).openPopup();
+    });
+  };
+  $$('[data-f]').forEach(button=>button.onclick=()=>{availabilityFilter=button.dataset.f;$$('[data-f]').forEach(item=>item.classList.toggle('active',item===button));draw()});
+  regionSelect.onchange=()=>{regionFilter=regionSelect.value?Number(regionSelect.value):null;draw()};
+  const sourceRequest=waterApi('/api/water-sources/').then(data=>{sources=data;draw()})
+    .catch(()=>showNotice($('#mapList'),t('api_load_error'),'text-danger text-center py-4'));
+  const regionRequest=waterApi('/api/regions/').then(regions=>{
+    regionSelect.innerHTML=`<option value="">${escapeHtml(t('all_regions'))}</option>`+
+      regions.map(region=>`<option value="${region.id}">${escapeHtml(region.name)}</option>`).join('');
+  }).catch(()=>{
+    const error=$('#mapError');
+    error.textContent=t('locations_load_error');
+    error.classList.remove('d-none');
+  });
+  await Promise.all([sourceRequest,regionRequest]);
+  $('#locate').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(position=>{const coordinates=[position.coords.latitude,position.coords.longitude];m.flyTo(coordinates,11);L.circleMarker(coordinates,{color:C.blue,radius:9}).addTo(m).bindPopup(t('you_here')).openPopup()},()=>toast(t('msg_noloc'),'warning')):toast(t('msg_noloc'),'warning');
 },
-details(){
-  const S=getSources(),s=S.find(x=>x.id==qs('id'))||S[0];document.title=s.name+' | BiyoRaad';
-  $('#dName').textContent=s.name;$('#dLoc').innerHTML=`<i class="bi bi-geo-alt"></i> ${s.city}, ${s.region}`;$('#dBadge').innerHTML=badge(s.status);$('#dDesc').textContent=s.desc;
-  const info=[['type',s.type],['quality',s.quality+'%'],['level',s.capacity+'%'],['hours',s.hours],['cost',s.cost],['coords',s.lat.toFixed(3)+', '+s.lng.toFixed(3)]];
-  $('#dInfo').innerHTML=info.map(([k,v])=>`<div class="col-6"><div class="info-tile"><small>${t('i_'+k)}</small><b>${v}</b></div></div>`).join('');
-  $('#dReport').href='report.html?source='+s.id;
-  const m=osm('miniMap',[s.lat,s.lng],12);L.marker([s.lat,s.lng],{icon:pin(s.status)}).addTo(m);
-  mk('chHist',{type:'bar',data:{labels:MONTHS,datasets:[{label:t('level')+' %',data:s.history,backgroundColor:STC[s.status],borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,max:100}},plugins:{legend:{display:false}}}});
-  $('#dRel').innerHTML=S.filter(x=>x.id!==s.id&&x.region!==s.region).slice(0,3).map(card).join('');
-  const rr=getReports().filter(r=>r.sourceId===s.id);$('#dReps').innerHTML=rr.length?rr.map(r=>`<li class="list-group-item d-flex justify-content-between"><span>${r.type} <small class="text-muted">${fmtDate(r.date)}</small></span>${rbadge(r.status)}</li>`).join(''):`<li class="list-group-item text-muted">${t('none')}</li>`;
+async details(){
+  const id=qs('id');
+  if(!id||!/^\d+$/.test(id)){
+    $('#dError').textContent=t('source_not_found');
+    $('#dError').classList.remove('d-none');
+    $('#dReport').classList.add('d-none');
+    return;
+  }
+  let source;
+  try{
+    source=await waterApi(`/api/water-sources/${encodeURIComponent(id)}/`);
+  }catch(error){
+    $('#dError').textContent=error.status===404?t('source_not_found'):t('api_load_error');
+    $('#dError').classList.remove('d-none');
+    $('#dReport').classList.add('d-none');
+    return;
+  }
+
+  document.title=source.name+' | BiyoRaad';
+  $('#dName').textContent=source.name;
+  $('#dLoc').innerHTML=`<i class="bi bi-geo-alt"></i> ${escapeHtml(source.town_name)}, ${escapeHtml(source.district_name)}, ${escapeHtml(source.region_name)}`;
+  $('#dBadge').innerHTML=badge(source.availability_status);
+  $('#dDesc').textContent=source.description||t('no_description');
+  const info=[
+    ['i_type',source.source_type_display],
+    ['i_region',source.region_name],
+    ['i_district',source.district_name],
+    ['i_town',source.town_name],
+    ['i_lat',source.latitude],
+    ['i_lng',source.longitude],
+    ['i_date_added',fmtDate(source.date_added)],
+  ];
+  $('#dInfo').innerHTML=info.map(([key,value])=>`<div class="col-6"><div class="info-tile"><small>${t(key)}</small><b>${escapeHtml(value)}</b></div></div>`).join('');
+  $('#dReport').href=`report.html?source=${encodeURIComponent(source.id)}`;
+
+  if(window.L){
+    const coordinates=[Number(source.latitude),Number(source.longitude)];
+    const map=osm('miniMap',coordinates,12);
+    L.marker(coordinates,{icon:pin(source.availability_status)}).addTo(map)
+      .bindPopup(escapeHtml(source.name));
+  }else{
+    $('#miniMap').textContent=t('map_unavailable');
+  }
+
+  try{
+    const related=await waterApi(`/api/water-sources/?region=${encodeURIComponent(source.region)}`);
+    const otherSources=related.filter(item=>item.id!==source.id);
+    $('#dRel').innerHTML=otherSources.length?otherSources.slice(0,3).map(apiSourceCard).join(''):empty(t('no_related_sources'));
+  }catch(error){
+    showNotice($('#dRel'),t('api_load_error'),'text-danger text-center py-4 w-100');
+  }
 },
-report(){
-  const S=getSources(),sel=$('#rSource');sel.innerHTML=S.map(s=>`<option value="${s.id}">${s.name} - ${s.city}</option>`).join('');
-  if(qs('source'))sel.value=qs('source');
-  const cur=()=>S.find(s=>s.id==sel.value),m=osm('pickMap',[cur().lat,cur().lng],10);let mkr=L.marker([cur().lat,cur().lng],{draggable:true}).addTo(m);
-  const set=ll=>{mkr.setLatLng(ll);$('#rLat').value=ll.lat.toFixed(5);$('#rLng').value=ll.lng.toFixed(5)};
-  set(mkr.getLatLng());m.on('click',e=>set(e.latlng));mkr.on('dragend',()=>set(mkr.getLatLng()));
-  sel.onchange=()=>{m.flyTo([cur().lat,cur().lng],11);set(L.latLng(cur().lat,cur().lng))};
-  $('#rPhoto').onchange=e=>{const f=e.target.files[0];const p=$('#rPrev');if(f){p.src=URL.createObjectURL(f);p.classList.remove('d-none')}};
-  FORMS.reportForm=f=>{const R=getReports();R.unshift({id:Date.now(),user:'me',sourceId:+sel.value,type:$('#rType').value,severity:$('#rSev').value,status:'pending',date:new Date().toISOString().slice(0,10),desc:$('#rDesc').value});store.set('br_reports',R);toast(t('msg_reported'));setTimeout(()=>location.href='my-reports.html',1100)};
+async report(){
+  const regionSelect=$('#rRegion');
+  const districtSelect=$('#rDistrict');
+  const townSelect=$('#rTown');
+  const sourceSelect=$('#rSource');
+  const submitButton=$('#reportSubmit');
+  const notice=$('#reportNotice');
+  let locations=[],sources=[];
+  const showReportNotice=(message,type)=>{
+    notice.className=`alert alert-${type}`;
+    notice.textContent=message;
+  };
+  const hideReportNotice=()=>{notice.className='alert d-none';notice.textContent=''};
+  const setOptions=(element,items,selected,label)=>{
+    element.innerHTML=`<option value="">${escapeHtml(label)}</option>`+
+      items.map(item=>`<option value="${item.id}">${escapeHtml(item.name)}</option>`).join('');
+    element.value=selected?String(selected):'';
+    element.disabled=items.length===0;
+  };
+  const updateSources=selected=>{
+    const townId=Number(townSelect.value);
+    setOptions(
+      sourceSelect,
+      sources.filter(source=>source.town===townId),
+      selected,
+      t('report_no_source'),
+    );
+    sourceSelect.disabled=false;
+  };
+  const updateTowns=selected=>{
+    const region=locations.find(item=>item.id===Number(regionSelect.value));
+    const district=region&&region.districts.find(item=>item.id===Number(districtSelect.value));
+    setOptions(townSelect,district?district.towns:[],selected,t('select_town'));
+    updateSources('');
+  };
+  const updateDistricts=selected=>{
+    const region=locations.find(item=>item.id===Number(regionSelect.value));
+    setOptions(districtSelect,region?region.districts:[],selected,t('select_district'));
+    updateTowns('');
+  };
+
+  showReportNotice(t('report_loading'),'info');
+  submitButton.disabled=true;
+  try{
+    locations=await waterApi('/api/locations/');
+  }catch(error){
+    showReportNotice(t('report_locations_error'),'danger');
+    return;
+  }
+  try{
+    sources=await waterApi('/api/water-sources/');
+  }catch(error){
+    showNotice($('#rSourceNotice'),t('report_sources_error'),'text-warning');
+    $('#rSourceNotice').classList.remove('d-none');
+  }
+
+  setOptions(regionSelect,locations,'',t('select_region'));
+  regionSelect.onchange=()=>updateDistricts('');
+  districtSelect.onchange=()=>updateTowns('');
+  townSelect.onchange=()=>updateSources('');
+  const hasTowns=locations.some(region=>region.districts.some(district=>district.towns.length));
+  submitButton.disabled=!hasTowns;
+
+  const preselectedSource=sources.find(source=>source.id===Number(qs('source')));
+  if(preselectedSource){
+    regionSelect.value=String(preselectedSource.region);
+    updateDistricts(preselectedSource.district);
+    updateTowns(preselectedSource.town);
+    updateSources(preselectedSource.id);
+  }
+
+  if(hasTowns)hideReportNotice();
+  else showReportNotice(t('report_locations_empty'),'warning');
+
+  FORMS.reportForm=async form=>{
+    submitButton.disabled=true;
+    showReportNotice(t('report_submitting'),'info');
+    const report={
+      title:$('#rTitle').value.trim(),
+      description:$('#rDesc').value.trim(),
+      report_type:$('#rType').value,
+      town:Number(townSelect.value),
+      water_source:sourceSelect.value?Number(sourceSelect.value):null,
+    };
+    try{
+      await waterApi('/api/reports/',{
+        method:'POST',
+        body:JSON.stringify(report),
+      });
+      form.reset();
+      showReportNotice(t('report_success'),'success');
+      setTimeout(()=>{location.href='my-reports.html'},900);
+    }catch(error){
+      showReportNotice(error.message||t('report_error'),'danger');
+      submitButton.disabled=!hasTowns;
+    }
+  };
 },
-myreports(){
-  const draw=()=>{const st=$('#mrFilter').value,R=getReports().filter(r=>r.user==='me'&&(!st||r.status===st));
-    $('#mrBody').innerHTML=R.map(r=>`<tr><td>#${r.id%1000}</td><td>${fmtDate(r.date)}</td><td><a href="source-details.html?id=${r.sourceId}">${srcName(r.sourceId)}</a></td><td>${r.type}</td><td><span class="sev sev-${r.severity}">${t('sev_'+r.severity)}</span></td><td>${rbadge(r.status)}</td>
-    <td class="text-end"><button class="btn btn-sm btn-light" data-view="${r.id}"><i class="bi bi-eye"></i></button> ${r.status==='pending'?`<button class="btn btn-sm btn-light text-danger" data-del="${r.id}"><i class="bi bi-trash"></i></button>`:''}</td></tr>`).join('')||`<tr><td colspan="7">${empty()}</td></tr>`;
-    $$('[data-del]').forEach(b=>b.onclick=()=>{if(confirm(t('confirm_del'))){store.set('br_reports',getReports().filter(r=>r.id!=b.dataset.del));toast(t('msg_deleted'));draw()}});
-    $$('[data-view]').forEach(b=>b.onclick=()=>{const r=getReports().find(x=>x.id==b.dataset.view);$('#vBody').innerHTML=`<p><b>${srcName(r.sourceId)}</b><br><span class="text-muted">${r.type} &middot; ${fmtDate(r.date)}</span></p><p>${r.desc}</p>${rbadge(r.status)}`;new bootstrap.Modal('#viewModal').show()})};
-  $('#mrFilter').onchange=draw;draw();
+async myreports(){
+  const rows=$('#mrBody');
+  const notice=$('#mrNotice');
+  let reports=[];
+  const draw=()=>{
+    const status=$('#mrFilter').value;
+    const filtered=reports.filter(report=>!status||report.status===status);
+    rows.innerHTML=filtered.length?filtered.map(report=>`<tr>
+      <td>${fmtDate(report.date_submitted)}</td>
+      <td>${escapeHtml(report.title)}</td>
+      <td>${escapeHtml(reportTypeLabel(report.report_type))}</td>
+      <td>${reportLocation(report)}</td>
+      <td>${rbadge(report.status)}</td>
+      <td class="text-end"><button class="btn btn-sm btn-light" data-view="${report.id}" aria-label="${t('details')}"><i class="bi bi-eye"></i></button></td>
+    </tr>`).join(''):`<tr><td colspan="6" class="text-center text-muted py-4">${escapeHtml(reports.length?t('none'):t('reports_empty'))}</td></tr>`;
+    $$('[data-view]').forEach(button=>button.onclick=()=>{
+      const report=reports.find(item=>item.id===Number(button.dataset.view));
+      $('#vBody').innerHTML=`
+        <p><b>${escapeHtml(report.title)}</b><br><span class="text-muted">${escapeHtml(reportTypeLabel(report.report_type))} &middot; ${fmtDate(report.date_submitted)}</span></p>
+        <p>${escapeHtml(report.description)}</p>
+        <p><b>${escapeHtml(t('report_location'))}:</b> ${reportLocation(report)}</p>
+        <p><b>${escapeHtml(t('report_source_optional'))}:</b> ${escapeHtml(report.water_source_name||t('report_no_source'))}</p>
+        ${rbadge(report.status)}`;
+      new bootstrap.Modal('#viewModal').show();
+    });
+  };
+  $('#mrFilter').onchange=draw;
+  showNotice(notice,t('reports_loading'),'text-muted');
+  notice.classList.remove('d-none');
+  try{
+    reports=await waterApi('/api/reports/');
+    notice.className='alert d-none';
+    draw();
+  }catch(error){
+    showNotice(notice,t('reports_error'),'text-danger');
+  }
 },
 profile(){
-  const u=store.get('br_user',{name:'Amina Hassan',email:'amina@example.org',phone:'+252 63 555 0123',region:'Maroodi Jeex'});
-  ['name','email','phone','region'].forEach(k=>$('#p_'+k).value=u[k]||'');
-  $('#pAvatar').textContent=u.name.split(' ').map(w=>w[0]).slice(0,2).join('');$('#pName').textContent=u.name;$('#pEmail').textContent=u.email;
-  $('#pReports').textContent=getReports().filter(r=>r.user==='me').length;
-  FORMS.profileForm=f=>{const n={};['name','email','phone','region'].forEach(k=>n[k]=$('#p_'+k).value);store.set('br_user',n);toast(t('msg_saved'));$('#pName').textContent=n.name;$('#pEmail').textContent=n.email;buildSide()};
-  FORMS.pwForm=f=>{f.reset();f.classList.remove('was-validated');toast(t('msg_pw'))};
+  const name=document.body.dataset.userName||'';
+  $('#pAvatar').textContent=name.split(' ').map(w=>w[0]).slice(0,2).join('');
+  $('#pName').textContent=name;
+  $('#pEmail').textContent=document.body.dataset.userEmail||'';
+  $('#pRole').textContent=ROLE==='administrator'?t('role_admin'):ROLE==='water_officer'?t('role_officer'):t('role_user');
+  $('#pReports').textContent=document.body.dataset.reportCount||'0';
 },
-admin(){
-  const S=getSources(),R=getReports();$('#aSources').textContent=S.length;$('#aUsers').textContent=SL_STATS.users.toLocaleString();$('#aPending').textContent=R.filter(r=>r.status==='pending').length;$('#aResolved').textContent=R.filter(r=>r.status==='resolved').length;
-  mk('chMonth',{type:'bar',data:{labels:MONTHS,datasets:[{label:t('nav_report'),data:[14,19,12,24,28,R.length+14],backgroundColor:C.blue,borderRadius:6},{label:t('r_resolved'),data:[11,15,10,20,23,R.filter(r=>r.status==='resolved').length+9],backgroundColor:C.teal,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}});
-  const ty=[...new Set(S.map(s=>s.type))];
-  mk('chTypes',{type:'doughnut',data:{labels:ty,datasets:[{data:ty.map(k=>S.filter(s=>s.type===k).length),backgroundColor:[C.blue,C.teal,C.aqua,C.amber,C.grey,'#06335f'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom'}}}});
-  $('#aRecent').innerHTML=R.slice(0,5).map(r=>`<tr><td>${r.user==='me'?'Amina Hassan':r.user}</td><td>${srcName(r.sourceId)}</td><td>${r.type}</td><td>${rbadge(r.status)}</td></tr>`).join('');
-  $('#aAttn').innerHTML=S.filter(s=>s.status!=='available').map(s=>`<a class="alert-item" href="manage-sources.html"><div><b>${s.name}</b><small class="d-block text-muted">${s.city}</small></div>${badge(s.status)}</a>`).join('');
+async admin(){
+  const notice=$('#adminDashNotice');
+  let loading=false;
+  const load=async()=>{
+    if(loading)return;
+    loading=true;
+    try{
+      const summary=await waterApi('/api/dashboard/');
+      $('#aUsers').textContent=summary.total_users.toLocaleString();
+      $('#aSources').textContent=summary.total_sources.toLocaleString();
+      $('#aAvailable').textContent=summary.available_sources.toLocaleString();
+      $('#aReports').textContent=summary.total_reports.toLocaleString();
+      $('#aPending').textContent=summary.pending_reports.toLocaleString();
+      $('#aResolved').textContent=summary.resolved_reports.toLocaleString();
+      $('#aRegions').textContent=summary.regions_covered.toLocaleString();
+      updateDashboardCharts(summary,{
+        types:'chTypes',
+        availability:'chSourceStatus',
+        reports:'chReportStatus',
+      },'doughnut');
+      $('#aRecent').innerHTML=summary.recent_reports.length
+        ?summary.recent_reports.map(report=>`<tr>
+          <td>${escapeHtml(report.submitted_by_name)}</td>
+          <td><b>${escapeHtml(report.title)}</b><small class="d-block text-muted">${escapeHtml(reportTypeLabel(report.report_type))}</small></td>
+          <td>${reportLocation(report)}</td>
+          <td>${rbadge(report.status)}</td>
+        </tr>`).join('')
+        :`<tr><td colspan="4" class="text-center text-muted py-4">${escapeHtml(t('no_reports'))}</td></tr>`;
+      const attention=summary.sources_needing_attention;
+      $('#aAttn').innerHTML=attention.length
+        ?attention.map(source=>`<a class="alert-item" href="manage-sources.html"><div><b>${escapeHtml(source.name)}</b><small class="d-block text-muted">${escapeHtml(source['town__name'])}</small></div>${badge(source.availability_status)}</a>`).join('')
+        :`<p class="text-muted">${escapeHtml(t('no_alerts'))}</p>`;
+      notice.className='alert d-none';
+    }catch(error){
+      showNotice(notice,t('dashboard_load_error'),'text-danger');
+      notice.classList.remove('d-none');
+    }finally{
+      loading=false;
+    }
+  };
+  await load();
+  setInterval(()=>{if(!document.hidden)load()},60000);
 },
-managesources(){
-  let edit=null;const modal=new bootstrap.Modal('#srcModal');
-  const draw=()=>{const q=$('#msSearch').value.toLowerCase(),S=getSources().filter(s=>(s.name+s.city+s.region).toLowerCase().includes(q));
-    $('#msBody').innerHTML=S.map(s=>`<tr><td><b>${s.name}</b><small class="d-block text-muted">${s.type}</small></td><td>${s.city}, ${s.region}</td><td>${badge(s.status)}</td><td>${s.capacity}%</td><td>${s.quality}%</td>
-    <td class="text-end text-nowrap"><button class="btn btn-sm btn-light" data-e="${s.id}"><i class="bi bi-pencil"></i></button> <button class="btn btn-sm btn-light text-danger" data-d="${s.id}"><i class="bi bi-trash"></i></button></td></tr>`).join('')||`<tr><td colspan="6">${empty()}</td></tr>`;
-    $$('[data-e]').forEach(b=>b.onclick=()=>open(+b.dataset.e));
-    $$('[data-d]').forEach(b=>b.onclick=()=>{if(confirm(t('confirm_del'))){store.set('br_sources',getSources().filter(s=>s.id!=b.dataset.d));toast(t('msg_deleted'));draw()}})};
-  const F=['name','city','region','type','status','capacity','quality','lat','lng'];
-  const open=id=>{edit=id;const s=id?getSources().find(x=>x.id===id):{name:'',city:'',region:'Maroodi Jeex',type:'Borehole',status:'available',capacity:50,quality:80,lat:9.56,lng:44.065};
-    F.forEach(k=>$('#s_'+k).value=s[k]);$('#srcTitle').textContent=t(id?'edit':'add_source');modal.show()};
-  $('#msAdd').onclick=()=>open(null);$('#msSearch').oninput=draw;
-  FORMS.srcForm=f=>{const S=getSources(),o={};F.forEach(k=>o[k]=['capacity','quality','lat','lng'].includes(k)?+$('#s_'+k).value:$('#s_'+k).value);
-    if(edit){Object.assign(S.find(s=>s.id===edit),o)}else{Object.assign(o,{id:Date.now()%100000,cost:'Free',hours:'24 hours',desc:'New water source added by admin.',history:[o.capacity,o.capacity,o.capacity,o.capacity,o.capacity,o.capacity]});S.unshift(o)}
-    store.set('br_sources',S);modal.hide();toast(t('msg_saved'));draw()};
-  $('#msReset').onclick=()=>{localStorage.removeItem('br_sources');draw();toast(t('msg_reset'))};draw();
+async managesources(){
+  let editingId=null;
+  let locations=[];
+  let sources=[];
+  const modal=new bootstrap.Modal('#srcModal');
+  const regionSelect=$('#s_region'),districtSelect=$('#s_district'),townSelect=$('#s_town');
+  const canDelete=document.body.dataset.userRole==='administrator';
+  const setOptions=(element,items,selected,label)=>{
+    element.innerHTML=`<option value="">${escapeHtml(label)}</option>`+items.map(item=>`<option value="${item.id}">${escapeHtml(item.name)}</option>`).join('');
+    element.value=selected?String(selected):'';
+    element.disabled=items.length===0;
+  };
+  const updateTowns=selectedTown=>{
+    const region=locations.find(item=>item.id===Number(regionSelect.value));
+    const district=region&&region.districts.find(item=>item.id===Number(districtSelect.value));
+    setOptions(townSelect,district?district.towns:[],selectedTown,t('select_town'));
+  };
+  const updateDistricts=(selectedDistrict,selectedTown)=>{
+    const region=locations.find(item=>item.id===Number(regionSelect.value));
+    setOptions(districtSelect,region?region.districts:[],selectedDistrict,t('select_district'));
+    updateTowns(selectedTown);
+  };
+  const showFormError=message=>{
+    const error=$('#srcError');
+    error.textContent=message;
+    error.classList.remove('d-none');
+  };
+  const draw=async()=>{
+    const params=new URLSearchParams();
+    if($('#msSearch').value.trim())params.set('search',$('#msSearch').value.trim());
+    try{
+      sources=await waterApi(`/api/water-sources/?${params.toString()}`);
+      const deleteButton=source=>canDelete?`<button class="btn btn-sm btn-light text-danger" data-delete="${source.id}" aria-label="${t('delete')}"><i class="bi bi-trash"></i></button>`:'';
+      $('#msBody').innerHTML=sources.length?sources.map(source=>`<tr>
+        <td><b>${escapeHtml(source.name)}</b><small class="d-block text-muted">${escapeHtml(source.source_type_display)}</small></td>
+        <td>${escapeHtml(source.town_name)}, ${escapeHtml(source.district_name)}, ${escapeHtml(source.region_name)}</td>
+        <td>${badge(source.availability_status)}</td>
+        <td>${escapeHtml(source.latitude)}, ${escapeHtml(source.longitude)}</td>
+        <td>${fmtDate(source.date_added)}</td>
+        <td class="text-end text-nowrap"><button class="btn btn-sm btn-light" data-edit="${source.id}" aria-label="${t('edit')}"><i class="bi bi-pencil"></i></button> ${deleteButton(source)}</td>
+      </tr>`).join(''):`<tr><td colspan="6" class="text-center text-muted py-4">${escapeHtml(params.toString()?t('none'):t('api_empty'))}</td></tr>`;
+      $$('[data-edit]').forEach(button=>button.onclick=()=>open(Number(button.dataset.edit)));
+      $$('[data-delete]').forEach(button=>button.onclick=async()=>{
+        if(!confirm(t('confirm_del')))return;
+        try{
+          await waterApi(`/api/water-sources/${button.dataset.delete}/`,{method:'DELETE'});
+          toast(t('msg_deleted'));
+          await draw();
+        }catch(error){
+          toast(t('api_save_error'),'danger');
+        }
+      });
+    }catch(error){
+      $('#msBody').innerHTML=`<tr><td colspan="6" class="text-center text-danger py-4">${escapeHtml(t('api_load_error'))}</td></tr>`;
+    }
+  };
+  const open=id=>{
+    editingId=id;
+    const source=id?sources.find(item=>item.id===id):null;
+    $('#srcError').classList.add('d-none');
+    $('#srcError').textContent='';
+    $('#s_name').value=source?source.name:'';
+    $('#s_type').value=source?source.source_type:'well';
+    $('#s_status').value=source?source.availability_status:'available';
+    $('#s_lat').value=source?source.latitude:'';
+    $('#s_lng').value=source?source.longitude:'';
+    $('#s_description').value=source?source.description:'';
+    setOptions(regionSelect,locations,source?source.region:'',t('select_region'));
+    updateDistricts(source?source.district:'',source?source.town:'');
+    $('#srcTitle').textContent=t(id?'edit':'add_source');
+    modal.show();
+  };
+  regionSelect.onchange=()=>updateDistricts('','');
+  districtSelect.onchange=()=>updateTowns('');
+  $('#msAdd').onclick=()=>open(null);
+  $('#msSearch').oninput=draw;
+  FORMS.srcForm=async()=>{
+    const source={
+      name:$('#s_name').value.trim(),
+      source_type:$('#s_type').value,
+      region:regionSelect.value,
+      district:districtSelect.value,
+      town:townSelect.value,
+      latitude:$('#s_lat').value,
+      longitude:$('#s_lng').value,
+      availability_status:$('#s_status').value,
+      description:$('#s_description').value.trim(),
+    };
+    try{
+      await waterApi(
+        editingId?`/api/water-sources/${editingId}/`:'/api/water-sources/',
+        {method:editingId?'PUT':'POST',body:JSON.stringify(source)},
+      );
+      modal.hide();
+      toast(t('msg_saved'));
+      await draw();
+    }catch(error){
+      showFormError(error.message||t('api_save_error'));
+    }
+  };
+  try{
+    locations=await waterApi('/api/locations/');
+    const hasTowns=locations.some(region=>region.districts.some(district=>district.towns.length));
+    if(!hasTowns){
+      const warning=$('#msLocationWarning');
+      warning.textContent=t('location_setup');
+      warning.classList.remove('d-none');
+      $('#msAdd').disabled=true;
+    }
+    await draw();
+  }catch(error){
+    const warning=$('#msLocationWarning');
+    warning.textContent=t('api_load_error');
+    warning.classList.remove('d-none');
+    $('#msAdd').disabled=true;
+    await draw();
+  }
 },
-managereports(){
-  const draw=()=>{const st=$('#mrStatus').value,q=$('#mrSearch').value.toLowerCase(),R=getReports().filter(r=>(!st||r.status===st)&&(!q||(r.user+srcName(r.sourceId)+r.type).toLowerCase().includes(q)));
-    $('#mrBody').innerHTML=R.map(r=>`<tr><td>${fmtDate(r.date)}</td><td>${r.user==='me'?'Amina Hassan':r.user}</td><td>${srcName(r.sourceId)}</td><td>${r.type}<small class="d-block text-muted">${r.desc}</small></td><td><span class="sev sev-${r.severity}">${t('sev_'+r.severity)}</span></td>
-    <td><select class="form-select form-select-sm st-sel" data-id="${r.id}">${['pending','investigating','resolved'].map(s=>`<option value="${s}" ${s===r.status?'selected':''}>${t('r_'+s)}</option>`).join('')}</select></td>
-    <td class="text-end"><button class="btn btn-sm btn-light text-danger" data-d="${r.id}"><i class="bi bi-trash"></i></button></td></tr>`).join('')||`<tr><td colspan="7">${empty()}</td></tr>`;
-    $$('.st-sel').forEach(s=>s.onchange=()=>{const A=getReports();A.find(r=>r.id==s.dataset.id).status=s.value;store.set('br_reports',A);toast(t('msg_updated'))});
-    $$('[data-d]').forEach(b=>b.onclick=()=>{if(confirm(t('confirm_del'))){store.set('br_reports',getReports().filter(r=>r.id!=b.dataset.d));toast(t('msg_deleted'));draw()}})};
-  $$('#mrStatus,#mrSearch').forEach(e=>e.addEventListener('input',draw));draw();
+async managelocations(){
+  const modal=new bootstrap.Modal('#locationModal');
+  let regions=[],districts=[],towns=[];
+  const setOptions=(element,items,selected,label)=>{
+    element.innerHTML=`<option value="">${escapeHtml(label)}</option>`+
+      items.map(item=>`<option value="${item.id}">${escapeHtml(item.name)}</option>`).join('');
+    element.value=selected?String(selected):'';
+    element.disabled=items.length===0;
+  };
+  const updateTownDistricts=selected=>{
+    const regionId=Number($('#townRegion').value);
+    setOptions(
+      $('#townDistrict'),
+      districts.filter(district=>district.region===regionId),
+      selected,
+      t('select_district'),
+    );
+    $('#townAdd').disabled=$('#townDistrict').options.length<=1;
+  };
+  const loadLocations=async()=>{
+    try{
+      [regions,districts,towns]=await Promise.all([
+        waterApi('/api/regions/'),
+        waterApi('/api/districts/'),
+        waterApi('/api/towns/'),
+      ]);
+      setOptions($('#districtRegion'),regions,'',t('select_region'));
+      setOptions($('#townRegion'),regions,'',t('select_region'));
+      setOptions($('#editRegion'),regions,'',t('select_region'));
+      $('#districtAdd').disabled=regions.length===0;
+      updateTownDistricts('');
+      draw();
+      $('#locationError').classList.add('d-none');
+    }catch(error){
+      $('#locationError').textContent=t('locations_load_error');
+      $('#locationError').classList.remove('d-none');
+      $('#districtAdd').disabled=true;
+      $('#townAdd').disabled=true;
+    }
+  };
+  const actions=(kind,id)=>`<button type="button" class="btn btn-sm btn-light" data-location-edit="${kind}" data-location-id="${id}" aria-label="${t('edit_item')}"><i class="bi bi-pencil"></i></button> <button type="button" class="btn btn-sm btn-light text-danger" data-location-delete="${kind}" data-location-id="${id}" aria-label="${t('delete')}"><i class="bi bi-trash"></i></button>`;
+  const draw=()=>{
+    $('#regionRows').innerHTML=regions.map(region=>`<tr><td>${escapeHtml(region.name)}</td><td class="text-end text-nowrap">${actions('region',region.id)}</td></tr>`).join('')||`<tr><td colspan="2" class="text-muted">${escapeHtml(t('api_empty_locations'))}</td></tr>`;
+    $('#districtRows').innerHTML=districts.map(district=>`<tr><td>${escapeHtml(district.name)}</td><td>${escapeHtml(district.region_name)}</td><td class="text-end text-nowrap">${actions('district',district.id)}</td></tr>`).join('')||`<tr><td colspan="3" class="text-muted">${escapeHtml(t('api_empty_locations'))}</td></tr>`;
+    $('#townRows').innerHTML=towns.map(town=>`<tr><td>${escapeHtml(town.name)}</td><td>${escapeHtml(town.district_name)}</td><td class="text-end text-nowrap">${actions('town',town.id)}</td></tr>`).join('')||`<tr><td colspan="3" class="text-muted">${escapeHtml(t('api_empty_locations'))}</td></tr>`;
+    $$('[data-location-edit]').forEach(button=>button.onclick=()=>openEdit(button.dataset.locationEdit,Number(button.dataset.locationId)));
+    $$('[data-location-delete]').forEach(button=>button.onclick=()=>removeLocation(button.dataset.locationDelete,Number(button.dataset.locationId)));
+  };
+  const refresh=async()=>{
+    await loadLocations();
+  };
+  const createLocation=async(kind,data,form)=>{
+    try{
+      await waterApi(`/api/${kind}/`,{method:'POST',body:JSON.stringify(data)});
+      form.reset();
+      await refresh();
+      toast(t('msg_saved'));
+    }catch(error){
+      toast(escapeHtml(error.message||t('api_save_error')),'danger');
+    }
+  };
+  const removeLocation=async(kind,id)=>{
+    const message=kind==='region'?t('confirm_region_delete'):kind==='district'?t('confirm_district_delete'):t('confirm_del');
+    const endpoint=kind==='region'?'regions':kind==='district'?'districts':'towns';
+    if(!confirm(message))return;
+    try{
+      await waterApi(`/api/${endpoint}/${id}/`,{method:'DELETE'});
+      await refresh();
+      toast(t('msg_deleted'));
+    }catch(error){
+      toast(escapeHtml(error.message||t('api_save_error')),'danger');
+    }
+  };
+  const openEdit=(kind,id)=>{
+    const items={region:regions,district:districts,town:towns};
+    const item=items[kind].find(location=>location.id===id);
+    if(!item)return;
+    $('#locationFormError').classList.add('d-none');
+    $('#locationEditForm button[type="submit"]').disabled=false;
+    $('#editLocationKind').value=kind;
+    $('#editLocationId').value=id;
+    $('#editLocationName').value=item.name;
+    $('#editRegionGroup').classList.toggle('d-none',kind==='region');
+    $('#editDistrictGroup').classList.toggle('d-none',kind!=='town');
+    $('#editRegion').required=kind!=='region';
+    $('#editDistrict').required=kind==='town';
+    $('#locationModalTitle').textContent=`${t('edit_location')} - ${t(kind==='region'?'i_region':kind==='district'?'i_district':'i_town')}`;
+    if(kind==='district'){
+      setOptions($('#editRegion'),regions,item.region,t('select_region'));
+    }
+    if(kind==='town'){
+      const district=districts.find(entry=>entry.id===item.district);
+      setOptions($('#editRegion'),regions,district?district.region:'',t('select_region'));
+      const regionId=Number($('#editRegion').value);
+      const availableDistricts=districts.filter(entry=>entry.region===regionId);
+      setOptions($('#editDistrict'),availableDistricts,item.district,t('select_district'));
+      $('#locationEditForm button[type="submit"]').disabled=availableDistricts.length===0;
+    }
+    modal.show();
+  };
+  $('#districtRegion').onchange=()=>{$('#districtAdd').disabled=!$('#districtRegion').value};
+  $('#townRegion').onchange=()=>updateTownDistricts('');
+  $('#editRegion').onchange=()=>{
+    const regionId=Number($('#editRegion').value);
+    const availableDistricts=districts.filter(district=>district.region===regionId);
+    setOptions($('#editDistrict'),availableDistricts,'',t('select_district'));
+    if($('#editLocationKind').value==='town')$('#locationEditForm button[type="submit"]').disabled=availableDistricts.length===0;
+  };
+  FORMS.regionForm=form=>createLocation('regions',{name:$('#regionName').value.trim()},form);
+  FORMS.districtForm=form=>createLocation('districts',{
+    name:$('#districtName').value.trim(),
+    region:Number($('#districtRegion').value),
+  },form);
+  FORMS.townForm=form=>createLocation('towns',{
+    name:$('#townName').value.trim(),
+    district:Number($('#townDistrict').value),
+  },form);
+  FORMS.locationEditForm=async()=>{
+    const kind=$('#editLocationKind').value;
+    const body={name:$('#editLocationName').value.trim()};
+    if(kind==='district')body.region=Number($('#editRegion').value);
+    if(kind==='town')body.district=Number($('#editDistrict').value);
+    try{
+      await waterApi(`/api/${kind==='region'?'regions':kind==='district'?'districts':'towns'}/${$('#editLocationId').value}/`,{
+        method:'PATCH',
+        body:JSON.stringify(body),
+      });
+      modal.hide();
+      await refresh();
+      toast(t('msg_saved'));
+    }catch(error){
+      $('#locationFormError').textContent=error.message||t('api_save_error');
+      $('#locationFormError').classList.remove('d-none');
+    }
+  };
+  await loadLocations();
 },
-about(){
-  const S=getSources();$('#abSources').textContent=S.length;$('#abRegions').textContent=new Set(S.map(x=>x.region)).size;$('#abResolved').textContent=(SL_STATS.resolvedBase+getReports().filter(r=>r.status==='resolved').length)+'+';
+async managereports(){
+  const rows=$('#mrBody');
+  const notice=$('#mrNotice');
+  const statuses=['pending','under_review','resolved','rejected'];
+  let reports=[];
+  const showReportNotice=(message,type)=>{
+    notice.className=`alert alert-${type}`;
+    notice.textContent=message;
+  };
+  const draw=()=>{
+    const status=$('#mrStatus').value;
+    const query=$('#mrSearch').value.trim().toLowerCase();
+    const filtered=reports.filter(report=>
+      (!status||report.status===status)&&
+      (!query||[
+        report.title,
+        report.description,
+        reportTypeLabel(report.report_type),
+        report.submitted_by_name,
+        report.region_name,
+        report.district_name,
+        report.town_name,
+        report.water_source_name||'',
+      ].join(' ').toLowerCase().includes(query)),
+    );
+    rows.innerHTML=filtered.length?filtered.map(report=>`<tr>
+      <td>${fmtDate(report.date_submitted)}</td>
+      <td>${escapeHtml(report.submitted_by_name)}</td>
+      <td><b>${escapeHtml(report.title)}</b><small class="d-block text-muted">${escapeHtml(reportTypeLabel(report.report_type))}</small><small class="d-block">${escapeHtml(report.description)}</small></td>
+      <td>${reportLocation(report)}</td>
+      <td>${escapeHtml(report.water_source_name||t('report_no_source'))}</td>
+      <td><select class="form-select form-select-sm report-status" data-id="${report.id}" aria-label="${escapeHtml(t('col_status'))}">${statuses.map(value=>`<option value="${value}" ${value===report.status?'selected':''}>${escapeHtml(t(`r_${value}`))}</option>`).join('')}</select></td>
+    </tr>`).join(''):`<tr><td colspan="6" class="text-center text-muted py-4">${escapeHtml(reports.length?t('none'):t('reports_empty'))}</td></tr>`;
+    $$('.report-status').forEach(select=>select.onchange=async()=>{
+      const report=reports.find(item=>item.id===Number(select.dataset.id));
+      const previousStatus=report.status;
+      select.disabled=true;
+      try{
+        const updated=await waterApi(`/api/reports/${report.id}/`,{
+          method:'PATCH',
+          body:JSON.stringify({status:select.value}),
+        });
+        report.status=updated.status;
+        showReportNotice(t('msg_updated'),'success');
+        draw();
+      }catch(error){
+        select.value=previousStatus;
+        select.disabled=false;
+        showReportNotice(error.message||t('report_status_error'),'danger');
+      }
+    });
+  };
+  $('#mrStatus').onchange=draw;
+  $('#mrSearch').oninput=draw;
+  showReportNotice(t('reports_loading'),'info');
+  try{
+    reports=await waterApi('/api/reports/');
+    notice.className='alert d-none';
+    draw();
+  }catch(error){
+    showReportNotice(t('reports_error'),'danger');
+  }
+},
+async about(){
+  try{
+    const sources=await waterApi('/api/water-sources/');
+    $('#abSources').textContent=sources.length;
+    $('#abRegions').textContent=new Set(sources.map(source=>source.region)).size;
+    $('#abAvailable').textContent=sources.filter(source=>source.availability_status==='available').length;
+    $('#abTypes').textContent=new Set(sources.map(source=>source.source_type)).size;
+    $('#aboutDataError').textContent='';
+  }catch(error){
+    $('#abSources').textContent='—';
+    $('#abRegions').textContent='—';
+    $('#abAvailable').textContent='—';
+    $('#abTypes').textContent='—';
+    $('#aboutDataError').textContent=t('api_load_error');
+  }
 },
 contact(){
   const OFF=[9.5610,44.0640];const m=osm('offMap',OFF,13);L.marker(OFF,{icon:pin('available')}).addTo(m).bindPopup('BiyoRaad HQ');

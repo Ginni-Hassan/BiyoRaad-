@@ -9,8 +9,9 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link href="assets/css/style.css" rel="stylesheet">
 </head>
-<body data-page="contact" data-layout="public">
+<body data-page="contact" data-layout="public" data-user-role="{{ user_role }}" data-user-name="{{ user_name }}" data-user-email="{{ user_email }}">
 <div id="nav"></div>
+{% include 'messages.html' %}
 <section class="page-banner"><div class="container-xl"><h1><span data-i18n="con_title">Contact us</span></h1><p><span data-i18n="con_sub">Questions, partnerships or feedback? We read every message.</span></p></div></section>
 <section class="section"><div class="container-xl"><div class="row g-4"><div class="col-lg-6"><div class="br-card p-4"><form id="contactForm" data-demo="1" novalidate>
 <div class="row"><div class="col-md-6 mb-3"><label class="form-label" for="cName"><span data-i18n="full_name">Full name</span></label><input id="cName" class="form-control" required></div><div class="col-md-6 mb-3"><label class="form-label" for="cEmail"><span data-i18n="email">Email</span></label><input id="cEmail" type="email" class="form-control" required></div></div>

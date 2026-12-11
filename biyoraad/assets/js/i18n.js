@@ -68,6 +68,10 @@ const I18N={
   "en": "Administrator",
   "so": "Maamule"
  },
+ "role_officer": {
+  "en": "Water Officer",
+  "so": "Sarkaalka Biyaha"
+ },
  "foot_about": {
   "en": "Find safe water near you in Somaliland, see live conditions and report shortages so help arrives sooner.",
   "so": "Hel biyo nadiif ah oo kuu dhow Soomaaliland, arag xaaladda ilaha oo toos ah, oo ka warran biyo la'aanta si gargaar degdeg ah loo helo."
@@ -96,6 +100,14 @@ const I18N={
   "en": "Dry",
   "so": "Engegan"
  },
+ "s_empty": {
+  "en": "Empty",
+  "so": "Madhan"
+ },
+ "s_under_maintenance": {
+  "en": "Under Maintenance",
+  "so": "Dayactir ku jira"
+ },
  "r_pending": {
   "en": "Pending",
   "so": "Sugaya"
@@ -104,9 +116,17 @@ const I18N={
   "en": "Investigating",
   "so": "Baaris socota"
  },
+ "r_under_review": {
+  "en": "Under Review",
+  "so": "Dib u eegis ku socota"
+ },
  "r_resolved": {
   "en": "Resolved",
   "so": "La xalliyay"
+ },
+ "r_rejected": {
+  "en": "Rejected",
+  "so": "La diiday"
  },
  "sev_High": {
   "en": "High",
@@ -136,9 +156,173 @@ const I18N={
   "en": "Nothing found. Try changing your filters.",
   "so": "Waxba lama helin. Isku day inaad beddesho raadinta."
  },
+ "api_empty": {
+  "en": "No water sources are available yet.",
+  "so": "Weli ma jiraan ilo biyo oo la heli karo."
+ },
+ "no_available_sources": {
+  "en": "No water sources are currently marked available.",
+  "so": "Hadda ma jiraan ilo biyo oo loo calaamadeeyay inay diyaar yihiin."
+ },
+ "no_related_sources": {
+  "en": "There are no other registered sources in this region yet.",
+  "so": "Weli ma jiraan ilo kale oo ka diiwaangashan gobolkan."
+ },
+ "api_error": {
+  "en": "The server returned an invalid response.",
+  "so": "Adeeguhu wuxuu soo celiyay jawaab khaldan."
+ },
+ "api_load_error": {
+  "en": "Could not load water sources. Please try again.",
+  "so": "Lama soo rari karin ilaha biyaha. Fadlan mar kale isku day."
+ },
+ "locations_load_error": {
+  "en": "Could not load locations. Please try again.",
+  "so": "Lama soo rari karin goobaha. Fadlan mar kale isku day."
+ },
+ "api_save_error": {
+  "en": "Could not save the water source. Please try again.",
+  "so": "Lama kaydin karin ilaha biyaha. Fadlan mar kale isku day."
+ },
+ "no_alerts": {
+  "en": "No water sources need attention right now.",
+  "so": "Hadda ma jiraan ilo biyo oo u baahan fiiro gaar ah."
+ },
+ "side_locations": {
+  "en": "Manage Locations",
+  "so": "Maamul Goobaha"
+ },
+ "locations_title": {
+  "en": "Manage locations",
+  "so": "Maamul goobaha"
+ },
+ "locations_sub": {
+  "en": "Add regions, districts and towns for water sources.",
+  "so": "Ku dar gobollo, degmooyin iyo magaalooyin loogu talagalay ilaha biyaha."
+ },
+ "regions": {
+  "en": "Regions",
+  "so": "Gobollada"
+ },
+ "districts": {
+  "en": "Districts",
+  "so": "Degmooyinka"
+ },
+ "towns": {
+  "en": "Towns",
+  "so": "Magaalooyinka"
+ },
+ "add": {
+  "en": "Add",
+  "so": "Ku dar"
+ },
+ "edit_location": {
+  "en": "Edit location",
+  "so": "Wax ka beddel goobta"
+ },
+ "edit_item": {
+  "en": "Edit",
+  "so": "Wax ka beddel"
+ },
+ "api_empty_locations": {
+  "en": "No locations have been added yet.",
+  "so": "Weli wax goob ah laguma darin."
+ },
+ "region_name": {
+  "en": "Region name",
+  "so": "Magaca gobolka"
+ },
+ "district_name": {
+  "en": "District name",
+  "so": "Magaca degmada"
+ },
+ "town_name": {
+  "en": "Town name",
+  "so": "Magaca magaalada"
+ },
+ "confirm_region_delete": {
+  "en": "Deleting a region also deletes its districts and towns. Continue?",
+  "so": "Tirtiridda gobolku waxay sidoo kale tirtiraysaa degmooyinkiisa iyo magaalooyinkiisa. Ma sii waddaa?"
+ },
+ "confirm_district_delete": {
+  "en": "Deleting a district also deletes its towns. Continue?",
+  "so": "Tirtiridda degmadu waxay sidoo kale tirtiraysaa magaalooyinkeeda. Ma sii waddaa?"
+ },
+ "source_not_found": {
+  "en": "This water source could not be found.",
+  "so": "Ilahan biyaha lama helin."
+ },
+ "no_description": {
+  "en": "No description provided.",
+  "so": "Faahfaahin lama bixin."
+ },
+ "map_unavailable": {
+  "en": "The map could not be loaded.",
+  "so": "Khariidadda lama soo rari karin."
+ },
+ "history_unavailable": {
+  "en": "Water level history is not available yet.",
+  "so": "Taariikhda heerka biyaha weli lama hayo."
+ },
+ "location_setup": {
+  "en": "Add at least one Region, District and Town in Django Admin before adding a water source.",
+  "so": "Ku dar ugu yaraan Gobol, Degmo iyo Magaalo gudaha Django Admin ka hor intaadan ku darin il biyo."
+ },
+ "select_region": {
+  "en": "Select a region",
+  "so": "Dooro gobol"
+ },
+ "select_district": {
+  "en": "Select a district",
+  "so": "Dooro degmo"
+ },
+ "select_town": {
+  "en": "Select a town",
+  "so": "Dooro magaalo"
+ },
+ "delete": {
+  "en": "Delete",
+  "so": "Tirtir"
+ },
  "i_type": {
   "en": "Type",
   "so": "Nooca"
+ },
+ "i_well": {
+  "en": "Well",
+  "so": "Ceel"
+ },
+ "i_borehole": {
+  "en": "Borehole",
+  "so": "Ceel-dheer"
+ },
+ "i_spring": {
+  "en": "Spring",
+  "so": "Isha"
+ },
+ "i_region": {
+  "en": "Region",
+  "so": "Gobol"
+ },
+ "i_district": {
+  "en": "District",
+  "so": "Degmo"
+ },
+ "i_town": {
+  "en": "Town",
+  "so": "Magaalo"
+ },
+ "i_lat": {
+  "en": "Latitude",
+  "so": "Loolka"
+ },
+ "i_lng": {
+  "en": "Longitude",
+  "so": "Dhererka"
+ },
+ "i_date_added": {
+  "en": "Date added",
+  "so": "Taariikhda lagu daray"
  },
  "i_quality": {
   "en": "Water quality",
@@ -225,12 +409,12 @@ const I18N={
   "so": "Faahfaahin"
  },
  "hero_title": {
-  "en": "Find safe water in Somaliland, fast.",
-  "so": "Hel biyo nadiif ah Soomaaliland gudaheeda, degdeg."
+  "en": "Find safe water, fast.",
+  "so": "Hel biyo nadiif ah, si degdeg ah."
  },
  "hero_sub": {
-  "en": "See which wells, boreholes and water points in Hargeisa, Berbera, Burao, Borama and beyond have water right now, and tell us when one runs dry.",
-  "so": "Arag ceelasha, ceelasha qotoda dheer iyo meelaha biyaha ee Hargeysa, Berbera, Burco, Boorama iyo meelo kale oo biyo leh hadda, oo noo sheeg marka mid engegto."
+  "en": "See which wells, boreholes and water points near you have water right now, and tell us when one runs dry.",
+  "so": "Eeg ceelasha, ceelasha qotoda dheer iyo goobaha biyaha ee kuu dhow ee hadda biyo leh, noona sheeg marka mid engego."
  },
  "hero_cta1": {
   "en": "Open the water map",
@@ -241,8 +425,8 @@ const I18N={
   "so": "Ka warran biyo la'aan"
  },
  "live_title": {
-  "en": "Live water status in Somaliland",
-  "so": "Xaaladda biyaha Soomaaliland ee toos ah"
+  "en": "Live water status",
+  "so": "Xaaladda biyaha hadda"
  },
  "stat_sources": {
   "en": "Water sources",
@@ -251,6 +435,10 @@ const I18N={
  "stat_regions": {
   "en": "Regions covered",
   "so": "Gobollada la daboolay"
+ },
+ "stat_types": {
+  "en": "Source types",
+  "so": "Noocyada ilaha"
  },
  "stat_resolved": {
   "en": "Reports resolved",
@@ -270,15 +458,15 @@ const I18N={
  },
  "feat1_d": {
   "en": "Pins show every source and whether it is available, low or dry.",
-  "so": "Calaamaduhu waxay muujinayaan il kasta iyo inay diyaar, yar ama engegan tahay."
+  "so": "Calaamaduhu waxay muujinayaan il kasta iyo in biyuhu diyaar yihiin, yar yihiin ama ay dhammaadeen."
  },
  "feat2_t": {
   "en": "Quality information",
-  "so": "Macluumaad tayo"
+  "so": "Macluumaadka tayada"
  },
  "feat2_d": {
   "en": "Check water quality, price and opening hours before you travel.",
-  "so": "Hubi tayada, qiimaha iyo saacadaha intaadan safarin."
+  "so": "Hubi tayada biyaha, qiimaha iyo saacadaha furitaanka ka hor intaadan safrin."
  },
  "feat3_t": {
   "en": "Report shortages",
@@ -317,8 +505,8 @@ const I18N={
   "so": "Beeshaadu ma ku haysataa biyo yaraan?"
  },
  "cta_sub": {
-  "en": "Tell us where and how bad it is. Local teams in your district see your report straight away.",
-  "so": "Noo sheeg meesha iyo heerka. Kooxaha degmadaada ayaa arkaya warbixintaada isla markiiba."
+  "en": "Tell us where and how bad it is. Local teams see your report straight away.",
+  "so": "Noo sheeg meesha ay dhibaatadu ka jirto iyo heerka ay gaarsiisan tahay. Kooxaha deegaanka ayaa warbixintaada isla markiiba arka."
  },
  "cta_btn": {
   "en": "Report a shortage",
@@ -329,16 +517,16 @@ const I18N={
   "so": "Ku saabsan BiyoRaad"
  },
  "about_sub": {
-  "en": "Smart Water Finder for Somaliland",
-  "so": "Raadiyaha Biyaha ee Soomaaliland"
+  "en": "Smart Water Finder for Somali communities",
+  "so": "Raadiyaha Biyaha Casriga ah ee Bulshooyinka Soomaaliyeed"
  },
  "mission": {
   "en": "Our mission",
   "so": "Hadafkayaga"
  },
  "mission_d": {
-  "en": "Water is scarce across Somaliland, and families in towns and rural areas often travel for hours only to find a dry source. BiyoRaad gives people up-to-date information so every trip counts, and gives authorities the reports they need to act.",
-  "so": "Biyuhu way yaryihiin Soomaaliland oo dhan, qoysaska magaalooyinka iyo baadiyaha ahuna waxay mararka qaar socdaan saacado si ay u helaan il engegan. BiyoRaad waxay dadka siisaa xog cusub, waxayna maamulka siisaa warbixinno ay ku dhaqmaan."
+  "en": "Water is scarce in many regions, and families often travel for hours only to find a dry source. BiyoRaad gives people up-to-date information so every trip counts, and gives authorities the reports they need to act.",
+  "so": "Biyuhu way ku yar yihiin gobollo badan, qoysaskuna marar badan saacado ayay safraan si ay u helaan il qalalan. BiyoRaad waxay dadka siisaa xog cusub si safar kasta uu miro dhal u noqdo, waxayna maamulka siisaa warbixinnada ay u baahan yihiin si ay wax uga qabtaan."
  },
  "values": {
   "en": "What we stand for",
@@ -366,7 +554,7 @@ const I18N={
  },
  "val3_d": {
   "en": "Reports from residents drive real repairs.",
-  "so": "Warbixinnada dadka deegaanka ayaa keena hagaajin dhab ah."
+  "so": "Warbixinnada dadka deegaanka ayaa horseeda dayactir dhab ah."
  },
  "team": {
   "en": "Our team",
@@ -432,18 +620,6 @@ const I18N={
   "en": "Remember me",
   "so": "I xasuuso"
  },
- "demo": {
-  "en": "Demo access (no password needed)",
-  "so": "Gelitaan tijaabo (erayga sirta looma baahna)"
- },
- "demo_user": {
-  "en": "Open as community member",
-  "so": "Ku fur xubin bulsho"
- },
- "demo_admin": {
-  "en": "Open as administrator",
-  "so": "Ku fur maamule"
- },
  "welcome": {
   "en": "Welcome back, Amina",
   "so": "Ku soo dhawow, Amina"
@@ -469,8 +645,8 @@ const I18N={
   "so": "Ilo u baahan fiiro"
  },
  "trend": {
-  "en": "Water level, last 6 months",
-  "so": "Heerka biyaha, 6 bilood"
+  "en": "Water sources by type",
+  "so": "Ilaha biyaha nooc ahaan"
  },
  "status_split": {
   "en": "Sources by status",
@@ -481,8 +657,8 @@ const I18N={
   "so": "Warbixinnadayda dhawaan"
  },
  "alerts": {
-  "en": "Low or dry sources",
-  "so": "Ilo yar ama engegan"
+  "en": "Sources needing attention",
+  "so": "Ilaha u baahan fiiro gaar ah"
  },
  "src_title": {
   "en": "Somaliland water sources",
@@ -493,8 +669,8 @@ const I18N={
   "so": "Raadi oo shaandheey ilaha biyaha ee Soomaaliland oo dhan."
  },
  "search": {
-  "en": "Search by name or city",
-  "so": "Raadi magac ama magaalo"
+  "en": "Search by name",
+  "so": "Ku raadi magac"
  },
  "all_regions": {
   "en": "All regions",
@@ -549,12 +725,12 @@ const I18N={
   "so": "Ka warran dhibaato halkan"
  },
  "rep_title": {
-  "en": "Report a water shortage",
-  "so": "Ka warran biyo la'aan"
+  "en": "Submit a community report",
+  "so": "Gudbi warbixin bulsho"
  },
  "rep_sub": {
-  "en": "Tell us what is wrong. A local team will review it.",
-  "so": "Noo sheeg wuxuu dhacay. Koox deegaan ayaa dib u eegi doonta."
+  "en": "Tell us what happened and where. A local team will review it.",
+  "so": "Noo sheeg waxa dhacay iyo goobta. Koox deegaanka ah ayaa dib u eegi doonta."
  },
  "rep_source": {
   "en": "Water source",
@@ -764,6 +940,10 @@ const I18N={
   "en": "Longitude",
   "so": "Dhaadheer"
  },
+ "description": {
+  "en": "Description",
+  "so": "Faahfaahin"
+ },
  "cap": {
   "en": "Water level %",
   "so": "Heerka biyaha %"
@@ -817,7 +997,159 @@ const I18N={
   "so": "Hargeysa, Soomaaliland"
  },
  "map_note": {
-  "en": "Base map, place names and borders are supplied by OpenStreetMap and may differ from local naming. Water source pins are BiyoRaad sample data.",
-  "so": "Khariidadda aasaasiga ah, magacyada meelaha iyo xuduudaha waxaa bixiya OpenStreetMap, waxayna ka duwanaan karaan magacyada deegaanka. Calaamadaha ilaha biyaha waa xog tusaale ah oo BiyoRaad."
+  "en": "Base map, place names and borders are supplied by OpenStreetMap and may differ from local naming. Water source pins show registered database sources.",
+  "so": "Khariidadda aasaasiga ah, magacyada meelaha iyo xuduudaha waxaa bixiya OpenStreetMap, waxayna ka duwanaan karaan magacyada deegaanka. Calaamadaha ilaha biyuhu waxay muujinayaan xogta diiwaangashan."
+ },
+ "report_type_label": {
+  "en": "Report type",
+  "so": "Nooca warbixinta"
+ },
+ "report_type_shortage": {
+  "en": "Water Shortage",
+  "so": "Biyo La'aan"
+ },
+ "report_type_broken": {
+  "en": "Broken Water Point",
+  "so": "Biyo-biyood jaban"
+ },
+ "report_type_other": {
+  "en": "Other",
+  "so": "Kale"
+ },
+ "report_title_label": {
+  "en": "Report title",
+  "so": "Cinwaanka warbixinta"
+ },
+ "report_region": {
+  "en": "Region",
+  "so": "Gobol"
+ },
+ "report_district": {
+  "en": "District",
+  "so": "Degmo"
+ },
+ "report_town": {
+  "en": "Town",
+  "so": "Magaalo"
+ },
+ "report_source_optional": {
+  "en": "Related water source (optional)",
+  "so": "Il biyo oo la xiriirta (ikhtiyaari)"
+ },
+ "report_no_source": {
+  "en": "No specific water source",
+  "so": "Il gaar ah ma jirto"
+ },
+ "report_loading": {
+  "en": "Loading locations and water sources...",
+  "so": "Goobaha iyo ilaha biyaha ayaa la soo rarayaa..."
+ },
+ "report_submitting": {
+  "en": "Submitting your report...",
+  "so": "Warbixintaada ayaa la gudbinayaa..."
+ },
+ "report_success": {
+  "en": "Your report was submitted. You can track it in My Reports.",
+  "so": "Warbixintaada waa la gudbiyay. Waxaad kala socon kartaa Warbixinnadayda."
+ },
+ "report_error": {
+  "en": "Could not submit your report. Please try again.",
+  "so": "Warbixinta lama gudbin. Fadlan mar kale isku day."
+ },
+ "report_locations_empty": {
+  "en": "No complete locations are available yet. Please contact an Administrator.",
+  "so": "Weli ma jiraan goob dhammaystiran. Fadlan la xiriir Maamule."
+ },
+ "report_locations_error": {
+  "en": "Could not load locations. Please try again.",
+  "so": "Goobaha lama soo rari karin. Fadlan mar kale isku day."
+ },
+ "report_sources_error": {
+  "en": "Water sources could not be loaded. You can still submit a report without linking one.",
+  "so": "Ilaha biyaha lama soo rari karin. Weli waad gudbin kartaa warbixin adigoon il ku xirin."
+ },
+ "reports_loading": {
+  "en": "Loading reports...",
+  "so": "Warbixinnada ayaa la soo rarayaa..."
+ },
+ "reports_empty": {
+  "en": "You have not submitted any reports yet.",
+  "so": "Weli ma aadan gudbin wax warbixin ah."
+ },
+ "reports_error": {
+  "en": "Could not load reports. Please try again.",
+  "so": "Warbixinnada lama soo rari karin. Fadlan mar kale isku day."
+ },
+ "report_status_error": {
+  "en": "Could not update the report status. Please try again.",
+  "so": "Xaaladda warbixinta lama cusboonaysiin. Fadlan mar kale isku day."
+ },
+ "report_location": {
+  "en": "Report location",
+  "so": "Goobta warbixinta"
+ },
+ "member_dashboard": {
+  "en": "Welcome back",
+  "so": "Soo dhowow"
+ },
+ "officer_dashboard": {
+  "en": "Water Officer dashboard",
+  "so": "Dashboodhka Sarkaalka Biyaha"
+ },
+ "member_dashboard_sub": {
+  "en": "Your reports and the current water situation.",
+  "so": "Warbixinnadaada iyo xaaladda biyaha ee hadda."
+ },
+ "officer_dashboard_sub": {
+  "en": "Current water sources and community reports across all regions.",
+  "so": "Ilaha biyaha iyo warbixinnada bulshada ee gobollada oo dhan."
+ },
+ "available_sources": {
+  "en": "Available sources",
+  "so": "Ilo diyaar ah"
+ },
+ "my_pending_reports": {
+  "en": "My pending reports",
+  "so": "Warbixinnadayda sugaya"
+ },
+ "my_resolved_reports": {
+  "en": "My resolved reports",
+  "so": "Warbixinnadayda la xalliyay"
+ },
+ "a_reports": {
+  "en": "Total reports",
+  "so": "Wadarta warbixinnada"
+ },
+ "a_regions": {
+  "en": "Regions covered",
+  "so": "Gobollada la daboolay"
+ },
+ "reports_by_status": {
+  "en": "Reports by status",
+  "so": "Warbixinnada xaalad ahaan"
+ },
+ "view_all_reports": {
+  "en": "View all reports",
+  "so": "Arag dhammaan warbixinnada"
+ },
+ "no_reports": {
+  "en": "No reports have been submitted yet.",
+  "so": "Weli wax warbixin ah lama gudbin."
+ },
+ "dashboard_load_error": {
+  "en": "Could not load dashboard data. Please try again.",
+  "so": "Xogta dashboodhka lama soo rari karin. Fadlan mar kale isku day."
+ },
+ "source_well": {
+  "en": "Well",
+  "so": "Ceel"
+ },
+ "source_borehole": {
+  "en": "Borehole",
+  "so": "Ceel riig ah"
+ },
+ "source_spring": {
+  "en": "Spring",
+  "so": "Isha biyaha"
  }
 };
